@@ -22,6 +22,7 @@
 
 #include "galois/optional.h"
 
+#include "StealingMultiQueue.h"
 #include "PerThreadChunk.h"
 #include "BulkSynchronous.h"
 #include "Chunk.h"
