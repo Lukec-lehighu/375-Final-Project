@@ -1,5 +1,0 @@
-set(CMAKE_CXX_STANDARD 17)
-if(USE_EXP)
-  include_directories(../../exp/apps/pagerank .)
-endif()
-app(pagerank PageRank.cpp)
