@@ -10,9 +10,7 @@ if [[ ! -e COPYRIGHT ]]; then
 fi
 
 touch "$NAME.tar.gz" # Prevent . from changing during tar
-#(svn status | grep '^\?' | sed -e 's/^\? *//'; \
-( \
-  echo ".git"; \
+(svn status | grep '^\?' | sed -e 's/^\? *//'; \
   echo "*.swp"; \
   echo "*~"; \
   echo "exp"; \

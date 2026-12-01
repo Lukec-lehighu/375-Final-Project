@@ -1,9 +1,11 @@
-/*
- * This file belongs to the Galois project, a C++ library for exploiting parallelism.
- * The code is being released under the terms of the 3-Clause BSD License (a
- * copy is located in LICENSE.txt at the top-level directory).
+/** Graph converter -*- C++ -*-
+ * @file
+ * @section License
  *
- * Copyright (C) 2018, The University of Texas at Austin. All rights reserved.
+ * Galois, a framework to exploit amorphous data-parallelism in irregular
+ * programs.
+ *
+ * Copyright (C) 2011, The University of Texas at Austin. All rights reserved.
  * UNIVERSITY EXPRESSLY DISCLAIMS ANY AND ALL WARRANTIES CONCERNING THIS
  * SOFTWARE AND DOCUMENTATION, INCLUDING ANY WARRANTIES OF MERCHANTABILITY,
  * FITNESS FOR ANY PARTICULAR PURPOSE, NON-INFRINGEMENT AND WARRANTIES OF
@@ -15,277 +17,133 @@
  * related expenses which may arise from use of Software or Documentation,
  * including but not limited to those resulting from defects in Software and/or
  * Documentation, or loss or inaccuracy of data of any kind.
+ *
+ * @author Dimitrios Prountzos <dprountz@cs.utexas.edu>
  */
-
-#include "galois/Galois.h"
-#include "galois/graphs/LCGraph.h"
-#include "galois/graphs/OfflineGraph.h"
+#include "Galois/Galois.h"
+#include "Galois/Graph/LCGraph.h"
 
 #include "llvm/Support/CommandLine.h"
 
-#include <cstdlib>
 #include <iostream>
 #include <vector>
 
 namespace cll = llvm::cl;
 
 enum StatMode {
-  degreehist,
+  summary,
+  sortedoffsethist,
   degrees,
-  maxDegreeNode,
-  dsthist,
-  indegreehist,
-  sortedlogoffsethist,
-  sparsityPattern,
-  summary
+  degreehist,
+  indegreehist
 };
 
-static cll::opt<std::string>
-    inputfilename(cll::Positional, cll::desc("<graph file>"), cll::Required);
-static cll::list<StatMode> statModeList(
-    cll::desc("Available stats:"),
-    cll::values(clEnumVal(degreehist, "Histogram of degrees"),
-                clEnumVal(degrees, "Node degrees"),
-                clEnumVal(maxDegreeNode, "Max Degree Node"),
-                clEnumVal(dsthist, "Histogram of destinations"),
-                clEnumVal(indegreehist, "Histogram of indegrees"),
-                clEnumVal(sortedlogoffsethist,
-                          "Histogram of neighbor offsets with sorted edges"),
-                clEnumVal(sparsityPattern, "Pattern of non-zeros when graph is "
-                                           "interpreted as a sparse matrix"),
-                clEnumVal(summary, "Graph summary"), clEnumValEnd));
-static cll::opt<int> numBins("numBins", cll::desc("Number of bins"),
-                             cll::init(-1));
-static cll::opt<int> columns("columns", cll::desc("Columns for sparsity"),
-                             cll::init(80));
+static cll::opt<std::string> inputfilename(cll::Positional, cll::desc("<graph file>"), cll::Required);
+static cll::list<StatMode> statModeList(cll::desc("Available stats:"),
+    cll::values(
+      clEnumVal(summary, "Graph summary"),
+      clEnumVal(degrees, "Node degrees"),
+      clEnumVal(sortedoffsethist, "Histogram of node offsets with sorted edges"),
+      clEnumVal(degreehist, "Histogram of degrees"),
+      clEnumVal(indegreehist, "Histogram of indegrees"),
+      clEnumValEnd));
 
-typedef galois::graphs::OfflineGraph Graph;
+typedef Galois::Graph::FileGraph Graph;
 typedef Graph::GraphNode GNode;
+Graph graph;
 
-void doSummary(Graph& graph) {
+void do_summary() {
   std::cout << "NumNodes: " << graph.size() << "\n";
   std::cout << "NumEdges: " << graph.sizeEdges() << "\n";
   std::cout << "SizeofEdge: " << graph.edgeSize() << "\n";
 }
 
-void doDegrees(Graph& graph) {
-  for (auto n : graph) {
-    std::cout << std::distance(graph.edge_begin(n), graph.edge_end(n)) << "\n";
+void do_degrees() {
+  for (Graph::iterator ii = graph.begin(), ei = graph.end(); ii != ei; ++ii) {
+    std::cout << std::distance(graph.neighbor_begin(*ii), graph.neighbor_end(*ii)) << "\n";
   }
 }
 
-void findMaxDegreeNode(Graph& graph) {
-  uint64_t nodeId        = 0;
-  size_t MaxDegree       = 0;
-  uint64_t MaxDegreeNode = 0;
-  for (auto n : graph) {
-    size_t degree = std::distance(graph.edge_begin(n), graph.edge_end(n));
-    if (MaxDegree < degree) {
-      MaxDegree     = degree;
-      MaxDegreeNode = nodeId;
-    }
-    ++nodeId;
+void do_hist() {
+  unsigned numEdges = 0;
+  std::map<unsigned, unsigned> hist;
+  for (auto ii = graph.begin(), ee = graph.end(); ii != ee; ++ii) {
+    unsigned val = std::distance(graph.neighbor_begin(*ii), graph.neighbor_end(*ii));
+    numEdges += val;
+    ++hist[val];
   }
-  std::cout << "MaxDegreeNode : " << MaxDegreeNode
-            << " , MaxDegree : " << MaxDegree << "\n";
+  for (auto pp = hist.begin(), ep = hist.end(); pp != ep; ++pp)
+    std::cout << pp->first << " , " << pp->second << "\n";
 }
 
-void printHistogram(const std::string& name,
-                    std::map<uint64_t, uint64_t>& hists) {
-  auto max = hists.rbegin()->first;
-  if (numBins <= 0) {
-    std::cout << name << "Bin,Start,End,Count\n";
-    for (unsigned x = 0; x <= max; ++x) {
-      std::cout << x << ',' << x << ',' << x + 1 << ',';
-      if (hists.count(x)) {
-        std::cout << hists[x] << '\n';
-      } else {
-        std::cout << "0\n";
-      }
-    }
-  } else {
-    std::vector<uint64_t> bins(numBins);
-    auto bwidth = (max + 1) / numBins;
-    if ((max + 1) % numBins) {
-      ++bwidth;
-    }
-    // std::cerr << "* " << max << " " << numBins << " " << bwidth << "\n";
-    for (auto p : hists) {
-      bins.at(p.first / bwidth) += p.second;
-    }
-    std::cout << name << "Bin,Start,End,Count\n";
-    for (unsigned x = 0; x < bins.size(); ++x) {
-      std::cout << x << ',' << x * bwidth << ',' << (x * bwidth + bwidth) << ','
-                << bins[x] << '\n';
-    }
-  }
-}
-
-void doSparsityPattern(Graph& graph,
-                       std::function<void(unsigned, unsigned, bool)> printFn) {
-  unsigned blockSize = (graph.size() + columns - 1) / columns;
-
-  for (int i = 0; i < columns; ++i) {
-    std::vector<bool> row(columns);
-    auto p = galois::block_range(graph.begin(), graph.end(), i, columns);
-    for (auto ii = p.first, ei = p.second; ii != ei; ++ii) {
-      for (auto jj : graph.edges(*ii)) {
-        row[graph.getEdgeDst(jj) / blockSize] = true;
-      }
-    }
-    for (int x = 0; x < columns; ++x) {
-      printFn(x, i, row[x]);
-    }
-  }
-}
-
-void doDegreeHistogram(Graph& graph) {
-  std::map<uint64_t, uint64_t> hist;
-  for (auto ii : graph) {
-    ++hist[std::distance(graph.edge_begin(ii), graph.edge_end(ii))];
-  }
-  printHistogram("Degree", hist);
-}
-
-void doInDegreeHistogram(Graph& graph) {
-  std::vector<uint64_t> inv(graph.size());
-  std::map<uint64_t, uint64_t> hist;
-  for (auto ii : graph) {
-    for (auto jj : graph.edges(ii)) {
-      ++inv[graph.getEdgeDst(jj)];
-    }
-  }
-  for (uint64_t n : inv) {
-    ++hist[n];
-  }
-  printHistogram("InDegree", hist);
+void do_inhist() {
+  std::map<GNode, unsigned> inv;
+  std::map<unsigned, unsigned> hist;
+  for (auto ii = graph.begin(), ee = graph.end(); ii != ee; ++ii)
+    for (auto ei = graph.edge_begin(*ii), eie = graph.edge_end(*ii); ei != eie; ++ei)
+      ++inv[graph.getEdgeDst(ei)];
+  for (auto pp = inv.begin(), ep = inv.end(); pp != ep; ++pp)
+    ++hist[pp->second];
+  for (auto pp = hist.begin(), ep = hist.end(); pp != ep; ++pp)
+    std::cout << pp->first << " , " << pp->second << "\n";
 }
 
 struct EdgeComp {
-  typedef galois::graphs::EdgeSortValue<GNode, void> Edge;
-
-  bool operator()(const Edge& a, const Edge& b) const { return a.dst < b.dst; }
+  typedef Galois::Graph::EdgeSortValue<GNode, void> Edge;
+  bool operator()(const Edge& a, const Edge& b) const {
+    return a.dst < b.dst;
+  }
 };
 
 int getLogIndex(ptrdiff_t x) {
   int logvalue = 0;
-  int sign     = x < 0 ? -1 : 1;
+  int sign = x < 0 ? -1 : 1;
 
-  if (x < 0) {
+  if (x < 0)
     x = -x;
-  }
-
-  while (x >>= 1) {
+  while (x >>= 1)
     ++logvalue;
-  }
   return sign * logvalue;
 }
 
-void doSortedLogOffsetHistogram(Graph& graph) {
-  // Graph copy;
-  // {
-  //   // Original FileGraph is immutable because it is backed by a file
-  //   copy = graph;
-  // }
+void do_sortedoffsethist() {
+  Graph copy;
+  {
+    // Original FileGraph is immutable because it is backed by a file
+    copy.cloneFrom(graph);
+  }
 
-  // std::vector<std::map<int, size_t> > hists;
-  // hists.emplace_back();
-  // auto hist = &hists.back();
-  // int curHist = 0;
-  // auto p = galois::block_range(
-  //     boost::counting_iterator<size_t>(0),
-  //     boost::counting_iterator<size_t>(graph.sizeEdges()),
-  //     curHist,
-  //     numHist);
-  // for (auto ii = graph.begin(), ei = graph.end(); ii != ei; ++ii) {
-  //   copy.sortEdges<void>(*ii, EdgeComp());
+  std::map<int, size_t> hist;
+  for (auto ii = graph.begin(), ee = graph.end(); ii != ee; ++ii) {
+    copy.sortEdges<void>(*ii, EdgeComp());
 
-  //   GNode last = 0;
-  //   bool first = true;
-  //   for (auto jj = copy.edge_begin(*ii), ej = copy.edge_end(*ii); jj != ej;
-  //   ++jj) {
-  //     GNode dst = copy.getEdgeDst(jj);
-  //     ptrdiff_t diff = dst - (ptrdiff_t) last;
-
-  //     if (!first) {
-  //       int index = getLogIndex(diff);
-  //       ++(*hist)[index];
-  //     }
-  //     first = false;
-  //     last = dst;
-  //     if (++p.first == p.second) {
-  //       hists.emplace_back();
-  //       hist = &hists.back();
-  //       curHist += 1;
-  //       p = galois::block_range(
-  //           boost::counting_iterator<size_t>(0),
-  //           boost::counting_iterator<size_t>(graph.sizeEdges()),
-  //           curHist,
-  //           numHist);
-  //     }
-  //   }
-  // }
-
-  // printHistogram("LogOffset", hists);
-}
-
-void doDestinationHistogram(Graph& graph) {
-  std::map<uint64_t, uint64_t> hist;
-  for (auto ii : graph) {
-    for (auto jj : graph.edges(ii)) {
-      ++hist[graph.getEdgeDst(jj)];
+    GNode last = *ii;
+    for (auto jj = copy.edge_begin(*ii), ej = copy.edge_end(*ii); jj != ej; ++jj) {
+      GNode dst = copy.getEdgeDst(jj);
+      ptrdiff_t diff = dst - (ptrdiff_t) last;
+      int index = getLogIndex(diff);
+      ++hist[index];
+      last = dst;
     }
   }
-  printHistogram("DestinationBin", hist);
+  for (auto pp = hist.begin(), ep = hist.end(); pp != ep; ++pp)
+    std::cout << pp->first << " , " << pp->second << "\n";
 }
 
 int main(int argc, char** argv) {
   llvm::cl::ParseCommandLineOptions(argc, argv);
-  try {
-    Graph graph(inputfilename);
-    for (unsigned i = 0; i != statModeList.size(); ++i) {
-      switch (statModeList[i]) {
-      case degreehist:
-        doDegreeHistogram(graph);
-        break;
-      case degrees:
-        doDegrees(graph);
-        break;
-      case maxDegreeNode:
-        findMaxDegreeNode(graph);
-        break;
-      case dsthist:
-        doDestinationHistogram(graph);
-        break;
-      case indegreehist:
-        doInDegreeHistogram(graph);
-        break;
-      case sortedlogoffsethist:
-        doSortedLogOffsetHistogram(graph);
-        break;
-      case sparsityPattern: {
-        unsigned lastrow = ~0;
-        doSparsityPattern(graph, [&lastrow](unsigned x, unsigned y, bool val) {
-          if (y != lastrow) {
-            lastrow = y;
-            std::cout << '\n';
-          }
-          std::cout << (val ? 'x' : '.');
-        });
-        std::cout << '\n';
-        break;
-      }
-      case summary:
-        doSummary(graph);
-        break;
-      default:
-        std::cerr << "Unknown stat requested\n";
-        break;
-      }
+  graph.structureFromFile(inputfilename);
+  
+  for (unsigned i = 0; i != statModeList.size(); ++i) {
+    switch (statModeList[i]) {
+    case summary: do_summary(); break;
+    case degrees: do_degrees(); break;
+    case degreehist: do_hist(); break;
+    case sortedoffsethist: do_sortedoffsethist(); break;
+    case indegreehist: do_inhist(); break;
+    default: abort(); break;
     }
-    return 0;
-  } catch (...) {
-    std::cerr << "failed\n";
-    return 1;
   }
+
+  return 0;
 }

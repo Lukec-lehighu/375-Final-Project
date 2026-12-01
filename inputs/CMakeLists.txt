@@ -1,19 +1,14 @@
-#file(DOWNLOAD http://iss.ices.utexas.edu/projects/galois/downloads/small_inputs_for_lonestar_test.tar.gz ${CMAKE_CURRENT_BINARY_DIR}/lonestar-cpu-inputs.tar.gz SHOW_PROGRESS)
+add_custom_target(more-inputs)
 
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/download.cmake "file(DOWNLOAD http://iss.oden.utexas.edu/projects/galois/downloads/small_inputs_for_lonestar_test.tar.gz ${CMAKE_CURRENT_BINARY_DIR}/lonestar-cpu-inputs.tar.gz SHOW_PROGRESS)")
+file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/copyinputs.cmake
+  "file(COPY ${CMAKE_CURRENT_SOURCE_DIR} DESTINATION ${CMAKE_CURRENT_BINARY_DIR} PATTERN .svn EXCLUDE
+  PATTERN CMakeLists.txt EXCLUDE)")
+add_custom_target(more-base-graphs COMMAND ${CMAKE_COMMAND} -P
+  ${CMAKE_CURRENT_BINARY_DIR}/copyinputs.cmake)
+add_dependencies(more-inputs more-base-graphs)
 
-add_custom_command(
-OUTPUT lonestar-cpu-inputs.tar.gz
-COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_BINARY_DIR}/download.cmake
-)
-
-add_custom_command(
-OUTPUT small_inputs
-COMMAND ${CMAKE_COMMAND} -E tar xJf lonestar-cpu-inputs.tar.gz
-DEPENDS lonestar-cpu-inputs.tar.gz
-WORKING_DIRECTORY ${CMAKE_BINARY_DIR}/inputs
-COMMENT "Unpacking lonestar-cpu-inputs.tar.gz"
-VERBATIM
-)
-
-add_custom_target(input DEPENDS small_inputs)
+add_subdirectory(avi)
+add_subdirectory(meshes)
+add_subdirectory(random)
+add_subdirectory(road)
+add_subdirectory(scalefree)

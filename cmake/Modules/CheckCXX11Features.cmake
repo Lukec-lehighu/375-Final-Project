@@ -42,15 +42,6 @@ int main(){
 }
 ")
 
-set(CheckThreadYield
-"
-#include <thread>
-int main() {
-  std::this_thread::yield();
-  return 0;
-}
-")
-
 cmake_push_check_state()
 
 set(CMAKE_REQUIRED_FLAGS ${CXX11_FLAGS})
@@ -58,11 +49,8 @@ CHECK_CXX_SOURCE_COMPILES("${CheckUniformIntDistribution}"
   HAVE_CXX11_UNIFORM_INT_DISTRIBUTION)
 CHECK_CXX_SOURCE_COMPILES("${CheckUniformRealDistribution}"
   HAVE_CXX11_UNIFORM_REAL_DISTRIBUTION)
-CHECK_CXX_SOURCE_COMPILES("${CheckChrono}"
-  HAVE_CXX11_CHRONO)
+set(HAVE_CXX11_CHRONO off)
 CHECK_CXX_SOURCE_COMPILES("${CheckAlignof}"
   HAVE_CXX11_ALIGNOF)
-CHECK_CXX_SOURCE_COMPILES("${CheckThreadYield}"
-  HAVE_CXX11_THREAD_YIELD)
 
 cmake_pop_check_state()

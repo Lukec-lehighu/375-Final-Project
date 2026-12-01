@@ -1,23 +1,7 @@
-# Linking against the Boost libs via target_link_libraries
-# can result in LLVM headers installed alongside Boost
-# taking precedence over our vendored ones.
-# avoid this by putting our vendored LLVM include paths
-# first when compiling the executables that use them.
-include_directories(BEFORE
-  ${CMAKE_SOURCE_DIR}/libllvm/include
-  ${CMAKE_CURRENT_BINARY_DIR}/../libllvm/include
-)
-
 add_subdirectory(generators)
 add_subdirectory(comparisons)
 add_subdirectory(graph-convert)
-
-if (ENABLE_DIST_GALOIS)
-  add_subdirectory(dist-graph-convert)
-endif()
-
-add_subdirectory(graph-remap)
-#add_subdirectory(graph-convert-standalone)
+add_subdirectory(graph-convert-standalone)
 add_subdirectory(graph-stats)
 
 include(ExternalProject)
@@ -107,19 +91,19 @@ function(cilkdl name url)
     dl(${name} ${url})
     set(more_tools ${more_tools} ${name} PARENT_SCOPE)
   else()
-    message(STATUS "NOT compiling ${name} (missing: CILK)")
+    message(STATUS "Build of ${name} will be skipped because CILK is not available")
   endif()
 endfunction(cilkdl)
 
 #dl(hi_pr http://www.avglab.com/andrew/soft/hipr.tar)
 dl(GTgraph-rmat http://www.cse.psu.edu/~madduri/software/GTgraph/GTgraph.tar.gz)
 dl(SSCA2 http://www.graphanalysis.org/benchmark/SSCA2-2.2.tar.gz)
-#cilkdl(bfs-schardl http://web.mit.edu/~neboat/www/code/bfs-icc-20120304.tar.gz)
-#cilkdl(bfs-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/breadthFirstSearch.tar)
-#cilkdl(delaunayrefinement-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/delaunayRefine.tar)
-#cilkdl(delaunaytriangulation-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/delaunayTriangulation.tar)
-#cilkdl(independentset-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/maximalIndependentSet.tar)
-#cilkdl(kruskal-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/minSpanningForest.tar)
+cilkdl(bfs-schardl http://web.mit.edu/~neboat/www/code/bfs-icc-20120304.tar.gz)
+cilkdl(bfs-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/breadthFirstSearch.tar)
+cilkdl(delaunayrefinement-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/delaunayRefine.tar)
+cilkdl(delaunaytriangulation-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/delaunayTriangulation.tar)
+cilkdl(independentset-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/maximalIndependentSet.tar)
+cilkdl(kruskal-pbbs http://www.cs.cmu.edu/~pbbs/benchmarks/minSpanningTree.tar)
 
 add_custom_target(more-tools)
 set_target_properties(${more_tools} PROPERTIES EXCLUDE_FROM_ALL true)

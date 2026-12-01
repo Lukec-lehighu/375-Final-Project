@@ -8,13 +8,19 @@ if(PAPI_INCLUDE_DIRS AND PAPI_LIBRARIES)
   set(PAPI_FIND_QUIETLY TRUE)
 endif()
 
-# XXX(ddn): our system papi is broken so ignore for now
-# find_path(PAPI_INCLUDE_DIRS papi.h HINTS ${PAPI_ROOT} PATH_SUFFIXES include NO_DEFAULT_PATH )
-find_path(PAPI_INCLUDE_DIRS papi.h HINTS ${PAPI_ROOT} ENV TACC_PAPI_DIR PATH_SUFFIXES include)
-message(STATUS "PAPI_INCLUDE_DIRS: ${PAPI_INCLUDE_DIRS}")
-find_library(PAPI_LIBRARY NAMES papi HINTS ${PAPI_ROOT} ENV TACC_PAPI_DIR PATH_SUFFIXES lib lib64)
-message(STATUS "PAPI_LIBRARY: ${PAPI_LIBRARY}")
-find_library(PAPI_LIBRARIES NAMES rt PATH_SUFFIXES lib lib64)
+#find_path(PAPI_INCLUDE_DIRS papi.h PATHS ${PAPI_ROOT} PATH_SUFFIXES include)
+#find_library(PAPI_LIBRARY NAMES papi PATHS ${PAPI_ROOT} PATH_SUFFIXES lib lib64)
+#find_library(PAPI_LIBRARIES NAMES rt PATH_SUFFIXES lib lib64)
+
+
+#find_path(PAPI_INCLUDE_DIRS papi.h ${PAPI_ROOT}  )
+#find_library(PAPI_LIBRARY NAMES papi ${PAPI_ROOT} )
+
+set(PAPI_INCLUDE_DIRS "${PAPI_ROOT}/include/")
+set(PAPI_LIBRARY "${PAPI_ROOT}/lib/libpapi.so")
+#find_library(PAPI_LIBRARY NAMES papi ${PAPI_ROOT})
+find_library(PAPI_LIBRARIES NAMES rt PATH_SUFFIXES )
+
 
 include(FindPackageHandleStandardArgs)
 find_package_handle_standard_args(PAPI DEFAULT_MSG PAPI_LIBRARY PAPI_LIBRARIES PAPI_INCLUDE_DIRS)
