@@ -12,13 +12,13 @@
 #include <vector>
 #include <string>
 
-#define DEFAULT_END_NODE 469
+#define DEFAULT_END_NODE 1795304
 
 namespace cll = llvm::cl;
 using namespace std;
 
 // CSR graph with atomic 32-bit node state and no edge weights
-using Graph = Galois::Graph::LC_CSR_Graph<std::atomic<uint32_t>, uint32_t>::with_no_lockable<true>::type::with_numa_alloc<true>::type;
+using Graph = Galois::Graph::LC_CSR_Graph<std::atomic<uint32_t>, float>::with_no_lockable<true>::type::with_numa_alloc<true>::type;
 using GNode = Graph::GraphNode;
 using GPair = std::pair<GNode, uint32_t>; // Pair of GNode and the value it represents
 
@@ -33,19 +33,24 @@ typedef Galois::WorkList::StealingMultiQueue<GPair, NodeComparer, 8, 8, true> sm
 constexpr uint32_t UNVISITED = std::numeric_limits<uint32_t>::max();
 
 void PrintTraversal(Graph &g, int64_t* prevList, uint32_t startNodeID, uint32_t endNodeID) {
-  string traversalStr = "";
+  string traversalStr = "end!";
   auto currNode = g.getNode(endNodeID);
-  while(prevList[g.getId(currNode)] == startNodeID || prevList[g.getId(currNode)] == -1) {
+
+  while(g.getId(currNode) != startNodeID) {
     traversalStr = to_string(g.getId(currNode)) + " --> " + traversalStr;
+
+    if(prevList[g.getId(currNode)] == -1) 
+      break;
+
     currNode = g.getNode(prevList[g.getId(currNode)]);
   }
 
+  traversalStr = to_string(startNodeID) + " --> " + traversalStr;
   cout << traversalStr << endl;
 }
 
 void RunDjikstra(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
   smq_default queue;
-  cout << "allocating prevlist..." << endl;
   int64_t* prevList = new int64_t[g.size()]; //used to trace the fastest calculated route
 
   // Reset graph
@@ -60,8 +65,15 @@ void RunDjikstra(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
 
   // Get the outgoing edges from the start node
   std::vector<GPair> outEdges;
-  for(auto e : g.out_edges(srcNode))
-    outEdges.push_back({g.getEdgeDst(e), g.getData(g.getEdgeDst(e))});
+  for(auto e : g.out_edges(srcNode)) {
+    auto dst = g.getEdgeDst(e);
+    auto dstId = g.getId(dst);
+    auto &dstData = g.getData(dst);
+
+    dstData = g.getEdgeData(e);
+    outEdges.push_back({dst, dstData});
+    prevList[dstId] = startNodeID;
+  }
 
   // Push the edges to the queue
   queue.push(outEdges.begin(), outEdges.end());
@@ -90,9 +102,7 @@ void RunDjikstra(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
 
   PrintTraversal(g, prevList, startNodeID, endNodeID);
 
-  cout << "Completed. Cleaning up." << endl;
-
-  delete prevList;
+  delete[] prevList;
 }
 
 int main(int argc, char** argv) {
