@@ -36,6 +36,7 @@
 #if defined(GALOIS_USE_NUMA) && !defined(GALOIS_FORCE_NO_NUMA)
 #define USE_NUMA
 #endif
+#define USE_NUMA
 
 #ifdef USE_NUMA
 #include <numa.h>
