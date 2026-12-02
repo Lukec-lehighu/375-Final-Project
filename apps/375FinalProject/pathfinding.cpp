@@ -12,7 +12,7 @@
 #include <vector>
 #include <string>
 
-#define DEFAULT_END_NODE 1795304
+#define DEFAULT_END_NODE 1970827
 
 namespace cll = llvm::cl;
 using namespace std;
@@ -101,6 +101,7 @@ void RunDjikstra(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
   }
 
   PrintTraversal(g, prevList, startNodeID, endNodeID);
+  cout << "Shortest distance path in: " << g.getData(g.getNode(endNodeID)) << endl;
 
   delete[] prevList;
 }
