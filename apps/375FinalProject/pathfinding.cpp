@@ -12,7 +12,7 @@
 #include <vector>
 #include <string>
 
-#define DEFAULT_END_NODE 1970
+#define DEFAULT_END_NODE 12389
 
 namespace cll = llvm::cl;
 using namespace std;
@@ -32,7 +32,7 @@ typedef Galois::WorkList::StealingMultiQueue<GPair, NodeComparer, 8, 8, true> sm
 
 constexpr uint32_t UNVISITED = std::numeric_limits<uint32_t>::max();
 
-void PrintTraversal(Graph &g, int64_t* prevList, uint32_t startNodeID, uint32_t endNodeID) {
+void PrintTraversal(Graph &g, atomic<int64_t>* prevList, uint32_t startNodeID, uint32_t endNodeID) {
   string traversalStr = "end!";
   auto currNode = g.getNode(endNodeID);
 
@@ -56,7 +56,7 @@ void PrintTraversal(Graph &g, int64_t* prevList, uint32_t startNodeID, uint32_t 
 
 void RunDjikstra(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
   smq_default queue;
-  int64_t* prevList = new int64_t[g.size()]; //used to trace the fastest calculated route
+  atomic<int64_t>* prevList = new atomic<int64_t>[g.size()]; //used to trace the fastest calculated route
 
   // Reset graph
   for(auto n : g) {
