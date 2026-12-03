@@ -1,3 +1,5 @@
+#include <chrono>
+
 #include "common.h"
 #include "pathfinding-parallel.h"
 #include "pathfinding-serial.h"
@@ -23,13 +25,11 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  Galois::StatTimer T("sum_serial");
-  
-  T.start();
+  std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
   RunDjikstraSerial(graph, 0, endNode);
-  T.stop();
+  std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 
-  std::cout << "Execution finished in " << T.get() << std::endl;
+  std::cout << "Execution finished in " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << " [µs]" << std::endl;
 
   return 0;
 }
