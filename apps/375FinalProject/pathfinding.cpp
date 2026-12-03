@@ -1,10 +1,13 @@
 #include <chrono>
+#include <functional>
 
 #include "common.h"
 #include "pathfinding-parallel.h"
 #include "pathfinding-serial.h"
 
 #define DEFAULT_END_NODE 12389
+
+void TimeAlgorithm(string name, function<void()> func);
 
 int main(int argc, char** argv) {
   if(argc < 2) {
@@ -25,11 +28,16 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
-  RunDjikstraSerial(graph, 0, endNode);
-  std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
-
-  std::cout << "Execution finished in " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << " [µs]" << std::endl;
+  //TimeAlgorithm("Serial", [&]{ RunDjikstraSerial(graph, 0, endNode); });
+  TimeAlgorithm("PThread Parallel", [&]{ RunDjikstraParallel1(graph, 8, 0, endNode); });
 
   return 0;
+}
+
+void TimeAlgorithm(string name, function<void()> func) {
+  std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+  func();
+  std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+
+  std::cout << name << " finished in " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << " [µs]" << std::endl;
 }

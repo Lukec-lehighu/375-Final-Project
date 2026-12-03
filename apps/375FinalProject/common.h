@@ -1,7 +1,6 @@
 #ifndef PATHFIND_COMMON_INCLUDES
 #define PATHFIND_COMMON_INCLUDES
 #include "Galois/Galois.h"
-#include "Galois/Timer.h"
 #include "Galois/Graph/LCGraph.h"
 #include "Galois/Graph/LC_CSR_Graph.h"
 #include "Lonestar/BoilerPlate.h"
