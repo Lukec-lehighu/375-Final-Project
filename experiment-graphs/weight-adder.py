@@ -1,10 +1,10 @@
 import random
 
 MIN_WEIGHT = 1
-MAX_WEIGHT = 50
+MAX_WEIGHT = 100
 
-INPUT_FILE = "roadNet-CA.txt"
-OUTPUT_FILE = "weighted-" + INPUT_FILE
+INPUT_FILE = "Unweighted/soc-pokec-relationships.txt"
+OUTPUT_FILE = "Weighted/weighted-" + INPUT_FILE.split('/')[1]
 
 # load weights from file
 lines = []

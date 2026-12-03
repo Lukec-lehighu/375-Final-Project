@@ -12,7 +12,7 @@
 #include <vector>
 #include <string>
 
-#define DEFAULT_END_NODE 1970827
+#define DEFAULT_END_NODE 1970
 
 namespace cll = llvm::cl;
 using namespace std;
@@ -35,6 +35,11 @@ constexpr uint32_t UNVISITED = std::numeric_limits<uint32_t>::max();
 void PrintTraversal(Graph &g, int64_t* prevList, uint32_t startNodeID, uint32_t endNodeID) {
   string traversalStr = "end!";
   auto currNode = g.getNode(endNodeID);
+
+  if(prevList[g.getId(currNode)] == -1) {
+    cout << "No path!" << endl;
+    return;
+  }
 
   while(g.getId(currNode) != startNodeID) {
     traversalStr = to_string(g.getId(currNode)) + " --> " + traversalStr;
