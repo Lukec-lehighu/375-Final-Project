@@ -16,7 +16,7 @@
 using namespace std;
 
 // CSR graph with atomic 32-bit node state and float weights
-using Graph = Galois::Graph::LC_CSR_Graph<std::atomic<uint32_t>, float>::with_no_lockable<true>::type::with_numa_alloc<true>::type;
+using Graph = Galois::Graph::LC_CSR_Graph<std::atomic<uint32_t>, float>::with_out_of_line_lockable<true>::type;
 using GNode = Graph::GraphNode;
 using GPair = std::pair<GNode, uint32_t>; // Pair of GNode and the value it represents (useful for storing both the next node to traverse and what it's current value is for the priority queue)
 
