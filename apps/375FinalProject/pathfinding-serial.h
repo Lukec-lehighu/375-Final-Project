@@ -51,8 +51,8 @@ void RunDjikstraSerial(Graph &g, uint32_t startNodeID=0, uint32_t endNodeID=2) {
         queue.push(toPush.begin(), toPush.end());
     }
 
-    PrintTraversal(g, prevList, startNodeID, endNodeID);
-    cout << "Shortest distance path in: " << g.getData(g.getNode(endNodeID)) << endl;
+    //PrintTraversal(g, prevList, startNodeID, endNodeID);
+    //cout << "Shortest distance path in: " << g.getData(g.getNode(endNodeID)) << endl;
 
     delete[] prevList;
 }

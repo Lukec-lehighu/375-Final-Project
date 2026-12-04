@@ -6,8 +6,9 @@
 #include "pathfinding-serial.h"
 
 #define DEFAULT_END_NODE 12389
+#define TRIALS 5
 
-void TimeAlgorithm(string name, function<void(int)> func, int startNodes = 5);
+void TimeAlgorithm(string name, function<void(int)> func, int startNodes = 1);
 
 int main(int argc, char** argv) {
   if(argc < 2) {
@@ -28,17 +29,26 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  // TimeAlgorithm("Serial", [&]{ RunDjikstraSerial(graph, 0, endNode); });
-  TimeAlgorithm("Parallel", [&](int start){ RunDjikstraParallel1(graph, 8, start, endNode); });
+  TimeAlgorithm("Serial", [&](int start){ RunDjikstraSerial(graph, start, endNode); }, 5);
+  TimeAlgorithm("Parallel (2 threads)", [&](int start){ RunDjikstraParallel1(graph, 2, start, endNode); }, 5);
+  TimeAlgorithm("Parallel (4 threads)", [&](int start){ RunDjikstraParallel1(graph, 4, start, endNode); }, 5);
+  TimeAlgorithm("Parallel (6 threads)", [&](int start){ RunDjikstraParallel1(graph, 6, start, endNode); }, 5);
+  TimeAlgorithm("Parallel (8 threads)", [&](int start){ RunDjikstraParallel1(graph, 8, start, endNode); }, 5);
+  TimeAlgorithm("Parallel (16 threads)", [&](int start){ RunDjikstraParallel1(graph, 16, start, endNode); }, 5);
 
   return 0;
 }
 
 void TimeAlgorithm(string name, function<void(int)> func, int startNodes) {
-  std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
-  for(int i=0; i<startNodes; i++)
-    func(i);
-  std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
+  int64_t sum = 0;
+  for(int trial=0; trial<TRIALS; trial++) {
+    std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+    for(int i=0; i<startNodes; i++)
+      func(i);
+    std::chrono::steady_clock::time_point end = std::chrono::steady_clock::now();
 
-  std::cout << name << " finished in " << std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count() << " [µs]" << std::endl;
+    sum += std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count();
+  }
+
+  std::cout << name << " finished in an average of " << (sum/TRIALS) << " [µs] for " << TRIALS << " trials" << std::endl;
 }
