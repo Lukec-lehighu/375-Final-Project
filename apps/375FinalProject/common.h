@@ -28,7 +28,7 @@ struct NodeComparer {
 };
 
 // From the Stealing Multi Queue Paper (Multi-Queues Can Be State-of-the-Art Priority Schedulers)
-typedef Galois::WorkList::StealingMultiQueue<GPair, NodeComparer, 8, 8, true> smq_default; 
+typedef Galois::WorkList::StealingMultiQueue<GPair, NodeComparer, 16, 16, true> smq_default; 
 constexpr uint32_t UNVISITED = std::numeric_limits<uint32_t>::max();
 
 // Helper function for testing that the pathfinding is in fact finding a path

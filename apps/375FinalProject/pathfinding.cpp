@@ -29,7 +29,7 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  TimeAlgorithm("Serial", [&](int start){ RunDjikstraSerial(graph, start, endNode); }, 5);
+  // TimeAlgorithm("Serial", [&](int start){ RunDjikstraSerial(graph, start, endNode); }, 5);
   TimeAlgorithm("Parallel (2 threads)", [&](int start){ RunDjikstraParallel1(graph, 2, start, endNode); }, 5);
   TimeAlgorithm("Parallel (4 threads)", [&](int start){ RunDjikstraParallel1(graph, 4, start, endNode); }, 5);
   TimeAlgorithm("Parallel (6 threads)", [&](int start){ RunDjikstraParallel1(graph, 6, start, endNode); }, 5);
